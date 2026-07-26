@@ -11,8 +11,11 @@ OpenTelemetry metrics/logs for dashboards.
 Built on the [`sensibo-api`](https://www.npmjs.com/package/sensibo-api) SDK. Runs locally,
 on a Raspberry Pi, or on [fly.io](https://fly.io).
 
-> Why: Sensibo's built-in Climate React was too coarse for keeping one bedroom comfortable
-> overnight — not too warm, not too cold.
+Effectively an **open, self-hosted alternative to Sensibo's Climate React + Scheduling** —
+threshold-based on/off plus operating hours, without a subscription, and with your own logs.
+
+> Why: Climate React was too coarse for keeping one bedroom comfortable overnight —
+> not too warm, not too cold.
 
 ## How it works
 

@@ -10,8 +10,8 @@
   "scripts": {
     "build": "tsup",
     "start": "node dist/index.cjs",
-    "dev": "tsx src/index.ts",
-    "once": "tsx src/index.ts --once",
+    "dev": "node --env-file-if-exists=.env --import tsx src/index.ts",
+    "once": "node --env-file-if-exists=.env --import tsx src/index.ts --once",
     "test": "vitest run",
     "check": "biome check .",
     "format": "biome check --write .",
