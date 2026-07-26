@@ -1,4 +1,4 @@
-import { type Counter, metrics } from "@opentelemetry/api";
+import { type Counter, DiagConsoleLogger, DiagLogLevel, diag, metrics } from "@opentelemetry/api";
 import { logs } from "@opentelemetry/api-logs";
 import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-proto";
 import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-proto";
@@ -43,6 +43,10 @@ const NOOP: Telemetry = {
  */
 export function initTelemetry(config: Config): Telemetry {
   if (!config.telemetryEnabled) return NOOP;
+
+  if (process.env.OTEL_DEBUG) {
+    diag.setLogger(new DiagConsoleLogger(), DiagLogLevel.DEBUG);
+  }
 
   try {
     const resource = new Resource({
