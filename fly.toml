@@ -13,10 +13,10 @@ primary_region = "arn"
 
   SENSIBO_DEVICE_ID = "RuuN96YZ"
   TEMP_MIN = "22"
-  TEMP_MAX = "23.5"
+  TEMP_MAX = "23.2"
   AC_MODE = "cool"
-  AC_TARGET_TEMP = "22"
-  AC_FAN_LEVEL = "auto"
+  AC_TARGET_TEMP = "24"
+  AC_FAN_LEVEL = "low"
   AC_TEMP_UNIT = "C"
 
   OPERATING_HOURS_START = "20:00"
