@@ -1,0 +1,39 @@
+{
+  "name": "sensibo-thermostat",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A tiny threshold thermostat for Sensibo AC units: polls room temperature and turns the AC on/off around a min/max deadband, with operating hours and OpenTelemetry metrics.",
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "build": "tsup",
+    "start": "node dist/index.cjs",
+    "dev": "tsx src/index.ts",
+    "once": "tsx src/index.ts --once",
+    "test": "vitest run",
+    "check": "biome check .",
+    "format": "biome check --write .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@opentelemetry/api": "^1.9.0",
+    "@opentelemetry/api-logs": "^0.57.0",
+    "@opentelemetry/exporter-logs-otlp-proto": "^0.57.0",
+    "@opentelemetry/exporter-metrics-otlp-proto": "^0.57.0",
+    "@opentelemetry/resources": "^1.30.0",
+    "@opentelemetry/sdk-logs": "^0.57.0",
+    "@opentelemetry/sdk-metrics": "^1.30.0",
+    "@opentelemetry/semantic-conventions": "^1.28.0",
+    "sensibo-api": "^0.1.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.4",
+    "@types/node": "^22.20.1",
+    "tsup": "^8.3.5",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}

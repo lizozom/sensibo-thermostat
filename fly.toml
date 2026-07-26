@@ -1,0 +1,22 @@
+# fly.io config for the Sensibo thermostat worker.
+# This is a long-running background worker with NO exposed HTTP service.
+# Set your app name with `fly launch` (or edit `app` below), then:
+#   fly secrets set SENSIBO_API_KEY=...  OTEL_EXPORTER_OTLP_HEADERS=...
+#   fly deploy
+app = "sensibo-thermostat"
+primary_region = "arn"
+
+[build]
+
+[env]
+  # Timezone for the operating-hours window (fly defaults to UTC).
+  TZ = "Asia/Jerusalem"
+  POLL_INTERVAL_MINUTES = "5"
+
+# Single always-on machine. No [http_service] — this app serves no traffic.
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
+
+[processes]
+  app = "node dist/index.cjs"
