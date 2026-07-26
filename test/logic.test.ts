@@ -13,12 +13,17 @@ describe("decide (deadband)", () => {
     expect(decide({ temp: 25, isOn: true, ...band })).toBe("hold");
   });
 
-  it("turns off at/below min when on", () => {
-    expect(decide({ temp: 20, isOn: true, ...band })).toBe("off");
+  it("turns off below min when on", () => {
+    expect(decide({ temp: 19.9, isOn: true, ...band })).toBe("off");
     expect(decide({ temp: 19, isOn: true, ...band })).toBe("off");
   });
 
-  it("does nothing at/below min when already off", () => {
+  it("holds exactly at min (min is exclusive)", () => {
+    expect(decide({ temp: 20, isOn: true, ...band })).toBe("hold");
+    expect(decide({ temp: 20, isOn: false, ...band })).toBe("hold");
+  });
+
+  it("does nothing below min when already off", () => {
     expect(decide({ temp: 19, isOn: false, ...band })).toBe("hold");
   });
 

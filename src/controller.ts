@@ -33,8 +33,13 @@ export async function resolveDevice(client: SensiboClient, config: Config): Prom
   );
 }
 
+/**
+ * Timestamp in the process timezone (TZ env), not UTC — decisions are made
+ * against local time, so logs must read in local time too. "sv-SE" yields
+ * ISO-shaped `YYYY-MM-DD HH:MM:SS`.
+ */
 function ts(now: Date): string {
-  return now.toISOString().replace("T", " ").slice(0, 19);
+  return now.toLocaleString("sv-SE");
 }
 
 /** Run one control cycle: read, decide, (maybe) act, emit telemetry. */

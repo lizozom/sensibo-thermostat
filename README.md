@@ -26,7 +26,7 @@ Every `POLL_INTERVAL_MINUTES`:
 3. Read whether the AC is currently on.
 4. Decide on a **deadband**:
    - `temp ≥ TEMP_MAX` and AC off → **turn on** (with your configured mode/fan/target)
-   - `temp ≤ TEMP_MIN` and AC on → **turn off**
+   - `temp < TEMP_MIN` and AC on → **turn off**
    - otherwise → **hold** (the `TEMP_MIN…TEMP_MAX` gap is the hysteresis band)
 5. Only sends a command when something needs to change (no flapping).
 
@@ -52,7 +52,7 @@ Get an API key at <https://home.sensibo.com/me/api>.
 | Var | Required | Default | Purpose |
 | --- | :---: | --- | --- |
 | `SENSIBO_API_KEY` | ✅ | — | API key |
-| `TEMP_MIN` | ✅ | — | at/below → turn AC **off** |
+| `TEMP_MIN` | ✅ | — | strictly below → turn AC **off** |
 | `TEMP_MAX` | ✅ | — | at/above → turn AC **on** |
 | `SENSIBO_DEVICE_ID` | | — | pod id; else resolved by room / single pod |
 | `SENSIBO_ROOM` | | — | match a pod by room name |

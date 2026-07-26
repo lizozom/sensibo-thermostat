@@ -9,7 +9,7 @@ export interface DecisionInput {
   temp: number;
   /** Whether the AC is currently on. */
   isOn: boolean;
-  /** At/below this, turn off. */
+  /** Strictly below this, turn off. */
   min: number;
   /** At/above this, turn on. */
   max: number;
@@ -18,12 +18,12 @@ export interface DecisionInput {
 /**
  * Deadband thermostat decision:
  * - at/above `max` and currently off  → turn `on`
- * - at/below `min` and currently on   → turn `off`
+ * - strictly below `min` and currently on → turn `off`
  * - otherwise                         → `hold` (the min..max gap is hysteresis)
  */
 export function decide({ temp, isOn, min, max }: DecisionInput): Decision {
   if (temp >= max && !isOn) return "on";
-  if (temp <= min && isOn) return "off";
+  if (temp < min && isOn) return "off";
   return "hold";
 }
 

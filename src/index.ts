@@ -18,8 +18,13 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
+  // Operating hours are evaluated in the process timezone; name it so a
+  // misconfigured TZ (silently falling back to UTC) is visible at startup.
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const hours =
-    config.hoursStart && config.hoursEnd ? `${config.hoursStart}–${config.hoursEnd}` : "24/7";
+    config.hoursStart && config.hoursEnd
+      ? `${config.hoursStart}–${config.hoursEnd} ${zone}`
+      : "24/7";
   console.log(
     `sensibo-thermostat: ${device.room ?? device.id} — ` +
       `deadband ${config.tempMin}-${config.tempMax}°${config.onState.temperatureUnit}, ` +
