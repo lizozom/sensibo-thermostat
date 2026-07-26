@@ -1,17 +1,32 @@
 # fly.io config for the Sensibo thermostat worker.
-# This is a long-running background worker with NO exposed HTTP service.
-# Set your app name with `fly launch` (or edit `app` below), then:
-#   fly secrets set SENSIBO_API_KEY=...  OTEL_EXPORTER_OTLP_HEADERS=...
-#   fly deploy
-app = "sensibo-thermostat"
+# Long-running background worker with NO exposed HTTP service.
+# Secrets (set separately, never here):
+#   fly secrets set SENSIBO_API_KEY=... OTEL_EXPORTER_OTLP_HEADERS="Authorization=ApiKey ..."
+app = "sensibo-thermostat-lizozom"
 primary_region = "arn"
 
 [build]
 
 [env]
-  # Timezone for the operating-hours window (fly defaults to UTC).
   TZ = "Asia/Jerusalem"
   POLL_INTERVAL_MINUTES = "5"
+
+  SENSIBO_DEVICE_ID = "RuuN96YZ"
+  TEMP_MIN = "22"
+  TEMP_MAX = "23.5"
+  AC_MODE = "cool"
+  AC_TARGET_TEMP = "22"
+  AC_FAN_LEVEL = "auto"
+  AC_TEMP_UNIT = "C"
+
+  OPERATING_HOURS_START = "20:00"
+  OPERATING_HOURS_END = "08:00"
+
+  # Start safe: logs decisions, sends no AC commands. Flip to "false" to go live.
+  DRY_RUN = "true"
+
+  OTEL_EXPORTER_OTLP_ENDPOINT = "https://sensibo-data-d9a691.ingest.europe-west1.gcp.elastic.cloud:443"
+  OTEL_SERVICE_NAME = "sensibo-thermostat"
 
 # Single always-on machine. No [http_service] — this app serves no traffic.
 [[vm]]
