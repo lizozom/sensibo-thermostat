@@ -16,8 +16,13 @@ primary_region = "arn"
   TEMP_MAX = "23.2"
   AC_MODE = "cool"
   AC_TARGET_TEMP = "24"
+  AC_IDLE_TEMP = "27"
+  IDLE_STRATEGY = "off"
   AC_FAN_LEVEL = "low"
   AC_TEMP_UNIT = "C"
+
+  ANTI_MOLD = "true"
+  ANTI_MOLD_MINUTES = "10"
 
   OPERATING_HOURS_START = "20:00"
   OPERATING_HOURS_END = "08:00"
