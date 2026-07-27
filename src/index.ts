@@ -25,10 +25,16 @@ async function main(): Promise<void> {
     config.hoursStart && config.hoursEnd
       ? `${config.hoursStart}–${config.hoursEnd} ${zone}`
       : "24/7";
+  const idle =
+    config.idleStrategy === "setpoint"
+      ? `coast @ ${config.idleState?.targetTemperature}°`
+      : "power off";
   console.log(
     `sensibo-thermostat: ${device.room ?? device.id} — ` +
       `deadband ${config.tempMin}-${config.tempMax}°${config.onState.temperatureUnit}, ` +
+      `cool @ ${config.onState.targetTemperature}° / ${idle}, ` +
       `poll ${config.pollIntervalMs / 60_000}m, hours ${hours}` +
+      `${config.antiMold ? `, anti-mold ${config.antiMoldMinutes}m` : ""}` +
       `${config.dryRun ? ", DRY_RUN" : ""}` +
       `${config.telemetryEnabled ? ", OTEL on" : ""}`,
   );

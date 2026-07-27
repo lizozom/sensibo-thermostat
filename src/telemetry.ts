@@ -7,7 +7,10 @@ import { BatchLogRecordProcessor, LoggerProvider } from "@opentelemetry/sdk-logs
 import { MeterProvider, PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { ATTR_SERVICE_NAME } from "@opentelemetry/semantic-conventions";
 import type { Config } from "./config.js";
-import type { Decision } from "./logic.js";
+import type { Decision, IdleStrategy } from "./logic.js";
+
+/** Which step of the anti-mold routine a cycle performed. */
+export type AntiMoldPhase = "drying" | "restore";
 
 /** One measurement + decision from a control cycle. */
 export interface TelemetryEvent {
@@ -15,7 +18,13 @@ export interface TelemetryEvent {
   room?: string;
   temperature?: number;
   humidity?: number;
+  /** Whether the unit is cooling — not merely powered. */
   isOn: boolean;
+  /** The unit's current setpoint, which distinguishes cooling from coasting. */
+  targetTemperature?: number;
+  idleStrategy: IdleStrategy;
+  /** Set on the cycles where the anti-mold routine acted. */
+  antiMold?: AntiMoldPhase;
   decision: Decision;
   /** The action actually taken (equals decision, or "hold" when dry-run/off-hours). */
   action: Decision;
@@ -86,6 +95,11 @@ export function initTelemetry(config: Config): Telemetry {
     meter.createObservableGauge("sensibo.ac.on").addCallback((r) => {
       if (latest) r.observe(latest.isOn ? 1 : 0, attrsOf(latest));
     });
+    meter
+      .createObservableGauge("sensibo.ac.target_temperature", { unit: "Cel" })
+      .addCallback((r) => {
+        if (latest?.targetTemperature != null) r.observe(latest.targetTemperature, attrsOf(latest));
+      });
 
     const actions: Counter = meter.createCounter("sensibo.actions", {
       description: "Control actions taken, by decision",
@@ -108,6 +122,9 @@ export function initTelemetry(config: Config): Telemetry {
             temperature: event.temperature ?? Number.NaN,
             humidity: event.humidity ?? Number.NaN,
             ac_on: event.isOn,
+            ac_target_temperature: event.targetTemperature ?? Number.NaN,
+            idle_strategy: event.idleStrategy,
+            anti_mold: event.antiMold ?? "none",
             decision: event.decision,
             action: event.action,
             within_hours: event.withinHours,

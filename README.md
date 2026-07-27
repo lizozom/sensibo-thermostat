@@ -25,10 +25,53 @@ Every `POLL_INTERVAL_MINUTES`:
 2. Read the room temperature from the pod.
 3. Read whether the AC is currently on.
 4. Decide on a **deadband**:
-   - `temp ≥ TEMP_MAX` and AC off → **turn on** (with your configured mode/fan/target)
-   - `temp < TEMP_MIN` and AC on → **turn off**
+   - `temp ≥ TEMP_MAX` and not cooling → **start cooling** (with your configured mode/fan/target)
+   - `temp < TEMP_MIN` and cooling → **stop cooling**
    - otherwise → **hold** (the `TEMP_MIN…TEMP_MAX` gap is the hysteresis band)
 5. Only sends a command when something needs to change (no flapping).
+
+### How cooling stops (`IDLE_STRATEGY`)
+
+`off` (default) sends a power-off command.
+
+`setpoint` leaves the unit running and raises the target to `AC_IDLE_TEMP`
+instead. Inverter compressors are built to modulate continuously, so cycling
+them off and on is both harder on the hardware and noisier — every power command
+draws a confirmation beep from the unit. Coasting on an out-of-reach setpoint
+keeps the fan steady and the compressor idling.
+
+Under `setpoint` the pod's power flag is always on, so "is it cooling?" is
+answered by the setpoint instead: at or below `AC_TARGET_TEMP` is cooling,
+anything higher is coasting. No power-off command is ever sent.
+
+### Anti-mold (`ANTI_MOLD`)
+
+A coil that has been cooling all night is wet, and a wet coil sitting still is
+where mould starts. With `ANTI_MOLD=true`, the worker switches the unit to fan
+mode for `ANTI_MOLD_MINUTES` when the operating window closes, then puts it back
+on its cooling settings.
+
+Both steps are derived from the clock and the unit's observed mode rather than
+from remembered state, so a restart mid-sequence still finishes it. Only a unit
+that is actually running gets dried — a coil that never cooled has no
+condensate, and switching an off unit on to blow air would be a surprise rather
+than maintenance. The restore stops being eligible an hour after the window
+closes, so fan mode you select by hand later in the day is left alone.
+
+The fan run is quantised to `POLL_INTERVAL_MINUTES`: with 5-minute polls and
+`ANTI_MOLD_MINUTES=10`, the fan actually runs somewhere between 5 and 10
+minutes, depending on where the polls land relative to the window boundary.
+
+Sensibo pods have a built-in anti-mold feature too (`antiMoldConfig`), but it
+triggers on power-off rather than at a scheduled time.
+
+### Handing back at the end of the window
+
+When the operating window ends, a unit left coasting is handed back at
+`AC_TARGET_TEMP` so it isn't stuck on an out-of-reach setpoint all day. That
+fires once, on the first cycle after the window closes, and only for a unit
+sitting on `AC_IDLE_TEMP` — one already at the cooling setpoint, switched off,
+or on a temperature you dialled in by hand is left alone.
 
 ## Quickstart (local)
 
@@ -56,9 +99,14 @@ Get an API key at <https://home.sensibo.com/me/api>.
 | `TEMP_MAX` | ✅ | — | at/above → turn AC **on** |
 | `SENSIBO_DEVICE_ID` | | — | pod id; else resolved by room / single pod |
 | `SENSIBO_ROOM` | | — | match a pod by room name |
-| `AC_MODE` | | `cool` | mode applied when turning on |
-| `AC_TARGET_TEMP` | | `22` | target temperature when turning on |
-| `AC_FAN_LEVEL` | | `auto` | fan level when turning on |
+| `AC_MODE` | | `cool` | mode applied when cooling |
+| `AC_TARGET_TEMP` | | `22` | setpoint applied when cooling |
+| `AC_FAN_LEVEL` | | `auto` | fan level applied when cooling |
+| `IDLE_STRATEGY` | | `off` | how cooling stops: `off` or `setpoint` |
+| `AC_IDLE_TEMP` | | `27` | coasting setpoint; `setpoint` strategy only, must exceed `AC_TARGET_TEMP` |
+| `ANTI_MOLD` | | `false` | run the fan to dry the coil when the window closes; needs operating hours |
+| `ANTI_MOLD_MINUTES` | | `10` | how long the anti-mold fan runs |
+| `AC_FAN_MODE` | | `fan` | mode name used for the anti-mold run |
 | `AC_TEMP_UNIT` | | `C` | `C` or `F` |
 | `POLL_INTERVAL_MINUTES` | | `5` | poll cadence |
 | `OPERATING_HOURS_START` | | — | `HH:MM`; omit both for 24/7 |

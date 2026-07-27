@@ -1,4 +1,5 @@
 import type { AcState } from "sensibo-api";
+import type { IdleStrategy } from "./logic.js";
 
 export interface Config {
   apiKey: string;
@@ -6,8 +7,26 @@ export interface Config {
   room?: string;
   tempMin: number;
   tempMax: number;
-  /** AC state applied when turning the unit ON. */
+  /** AC state applied when the thermostat starts cooling. */
   onState: AcState;
+  /** How cooling stops: power off, or coast on a high setpoint. */
+  idleStrategy: IdleStrategy;
+  /**
+   * AC state applied to stop cooling under the `"setpoint"` strategy — same as
+   * {@link Config.onState} but with the target raised out of reach. Undefined
+   * under the `"off"` strategy.
+   */
+  idleState?: AcState;
+  /**
+   * Run the fan for a spell when the operating window closes, to dry
+   * condensate off the coil before the unit sits idle. Requires operating
+   * hours to be configured — there is no window end without them.
+   */
+  antiMold: boolean;
+  /** How long the anti-mold fan runs, in minutes. */
+  antiMoldMinutes: number;
+  /** AC state applied during the anti-mold fan run. */
+  fanState?: AcState;
   pollIntervalMs: number;
   hoursStart?: string;
   hoursEnd?: string;
@@ -73,13 +92,45 @@ export function loadConfig(env = process.env): Config {
     throw new ConfigError("Set both OPERATING_HOURS_START and OPERATING_HOURS_END, or neither.");
   }
 
+  const coolTemp = num("AC_TARGET_TEMP", 22);
   const onState: AcState = {
     on: true,
     mode: process.env.AC_MODE ?? "cool",
     fanLevel: process.env.AC_FAN_LEVEL ?? "auto",
-    targetTemperature: num("AC_TARGET_TEMP", 22),
+    targetTemperature: coolTemp,
     temperatureUnit: (process.env.AC_TEMP_UNIT ?? "C") as "C" | "F",
   };
+
+  const rawStrategy = process.env.IDLE_STRATEGY ?? "off";
+  if (rawStrategy !== "off" && rawStrategy !== "setpoint") {
+    throw new ConfigError(`IDLE_STRATEGY must be "off" or "setpoint", got "${rawStrategy}".`);
+  }
+  const idleStrategy: IdleStrategy = rawStrategy;
+
+  let idleState: AcState | undefined;
+  if (idleStrategy === "setpoint") {
+    const idleTemp = num("AC_IDLE_TEMP", 27);
+    if (idleTemp <= coolTemp) {
+      throw new ConfigError(
+        `AC_IDLE_TEMP (${idleTemp}) must be above AC_TARGET_TEMP (${coolTemp}) — otherwise the unit keeps cooling while idle.`,
+      );
+    }
+    idleState = { ...onState, targetTemperature: idleTemp };
+  }
+
+  const antiMold = bool("ANTI_MOLD", false);
+  const antiMoldMinutes = num("ANTI_MOLD_MINUTES", 10);
+  if (antiMold && hoursEnd === undefined) {
+    throw new ConfigError(
+      "ANTI_MOLD needs OPERATING_HOURS_START/END — it runs when the window ends.",
+    );
+  }
+  if (antiMold && antiMoldMinutes <= 0) {
+    throw new ConfigError(`ANTI_MOLD_MINUTES must be positive, got ${antiMoldMinutes}.`);
+  }
+  const fanState: AcState | undefined = antiMold
+    ? { ...onState, mode: process.env.AC_FAN_MODE ?? "fan" }
+    : undefined;
 
   return {
     apiKey: req("SENSIBO_API_KEY"),
@@ -88,6 +139,11 @@ export function loadConfig(env = process.env): Config {
     tempMin,
     tempMax,
     onState,
+    idleStrategy,
+    idleState,
+    antiMold,
+    antiMoldMinutes,
+    fanState,
     pollIntervalMs: num("POLL_INTERVAL_MINUTES", 5) * 60_000,
     hoursStart,
     hoursEnd,
